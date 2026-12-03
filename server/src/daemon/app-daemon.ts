@@ -183,7 +183,12 @@ export function resolveDefaultSpawnCommand(repoOverride?: string): { command: st
 }
 
 function augmentedDaemonEnv(home: string, token?: string): { env: NodeJS.ProcessEnv; tokenEnvName?: string } {
-  const env: NodeJS.ProcessEnv = { ...process.env, LUDENS_HOME: home };
+  // Windows environment names are case-insensitive; a plain object is not.
+  // Canonicalize before adding PATH so Node does not pass both Path and PATH.
+  const env: NodeJS.ProcessEnv = process.platform === "win32"
+    ? Object.fromEntries(Object.entries(process.env).map(([name, value]) => [name.toUpperCase(), value]))
+    : { ...process.env };
+  env.LUDENS_HOME = home;
   // Preserve caller PATH under Bun (so tests isolating PATH behave deterministically);
   // supplement standard Bun / Homebrew locations when running inside packaged GUI Node/Electron.
   if (typeof (globalThis as { Bun?: unknown }).Bun === "undefined") {
